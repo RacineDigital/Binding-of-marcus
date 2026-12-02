@@ -94,6 +94,50 @@ const WARD_ENCOUNTERS: Encounter[] = [
   { name: 'chairs', ids: ['wheelwraith', 'wheelwraith'], weight: 0.7 },
 ];
 
+/** Floor V (3.19): the Mason walls off its friends, the Heap sheds hands, the hands come in packs. */
+const DEPTHS_ENCOUNTERS: Encounter[] = [
+  { name: 'mason and diggers', ids: ['bonemason', 'gravedigger', 'gravedigger'] },
+  { name: 'mason and spiders', ids: ['bonemason', 'ossspider', 'ossspider'] },
+  { name: 'mason and lantern', ids: ['bonemason', 'skullorbit'], weight: 0.8 },
+  { name: 'heap and hands', ids: ['charnel', 'knuckles', 'knuckles'] },
+  { name: 'heap and digger', ids: ['charnel', 'gravedigger'] },
+  { name: 'hand pack', ids: ['knuckles', 'knuckles', 'knuckles', 'knuckles', 'ossspider'] },
+  { name: 'maw and hands', ids: ['marrowmaw', 'knuckles', 'knuckles'] },
+  { name: 'lantern and spiders', ids: ['skullorbit', 'ossspider', 'ossspider'] },
+  { name: 'diggers and maw', ids: ['gravedigger', 'gravedigger', 'marrowmaw'], weight: 0.7 },
+  { name: 'heap and lantern', ids: ['charnel', 'skullorbit'], weight: 0.7 },
+  { name: 'mason and heap', ids: ['bonemason', 'charnel', 'knuckles'], weight: 0.6 },
+  { name: 'spiders and hands', ids: ['ossspider', 'knuckles', 'knuckles', 'knuckles'] },
+];
+/** Floor VI (3.19): the Cantor's halos, the Verger's sweeps, votive flocks. */
+const CHAPEL_ENCOUNTERS: Encounter[] = [
+  { name: 'cantor and choir', ids: ['cantor', 'choirboy', 'choirboy'] },
+  { name: 'cantor and penitent', ids: ['cantor', 'penitent', 'verger'] },
+  { name: 'cantor and moths', ids: ['cantor', 'cherubmoth', 'cherubmoth'] },
+  { name: 'vergers and censer', ids: ['verger', 'verger', 'censer'] },
+  { name: 'verger and choirboy', ids: ['verger', 'choirboy'] },
+  { name: 'votive flock', ids: ['votive', 'votive', 'votive', 'votive', 'votive', 'candlewick'] },
+  { name: 'votives and censer', ids: ['votive', 'votive', 'votive', 'censer'] },
+  { name: 'verger and votives', ids: ['verger', 'votive', 'votive', 'votive'] },
+  { name: 'penitent and censer', ids: ['penitent', 'censer', 'choirboy'] },
+  { name: 'moths and votives', ids: ['cherubmoth', 'votive', 'votive'], weight: 0.8 },
+  { name: 'cantor and vergers', ids: ['cantor', 'verger', 'verger'], weight: 0.6 },
+];
+/** Floor VII (3.19): the Flicker guards, the Blank erases, the Faceless waits for its face. */
+const HOLLOW_ENCOUNTERS: Encounter[] = [
+  { name: 'flicker and eyes', ids: ['flicker', 'voideye', 'voideye'] },
+  { name: 'flicker and faceless', ids: ['flicker', 'faceless'] },
+  { name: 'flicker and wraiths', ids: ['flicker', 'pagewraith', 'pagewraith'] },
+  { name: 'blank and maw', ids: ['blank', 'hollowmaw'] },
+  { name: 'blank and blots', ids: ['blank', 'blot', 'blot'] },
+  { name: 'blank and eye', ids: ['blank', 'voideye', 'pagewraith'] },
+  { name: 'faceless and blots', ids: ['faceless', 'blot'] },
+  { name: 'faceless and mirror', ids: ['faceless', 'mirrorshade'], weight: 0.7 },
+  { name: 'maw and wraiths', ids: ['hollowmaw', 'pagewraith', 'pagewraith'] },
+  { name: 'eye and blots', ids: ['voideye', 'blot', 'blot'] },
+  { name: 'blank and flicker', ids: ['blank', 'flicker', 'voideye'], weight: 0.6 },
+];
+
 export const FLOORS: FloorTheme[] = [
   {
     id: 'cellar', name: 'The Cellar', subtitle: 'Where the damp keeps its secrets', chapter: 'Floor I',
@@ -149,7 +193,8 @@ export const FLOORS: FloorTheme[] = [
     pal: { floor: '#3e3230', floor2: '#322826', grout: '#181010', wall: '#3c302e', wall2: '#2a2120', mortar: '#120b0b',
       rock: '#5a4a44', accent: '#c2a27a', stain: '#4a1e1e', heap: '#d9cdb8', heapKind: 'bone' },
     ambient: '#0c0304', darkness: 0.5, playerLight: 84,
-    enemies: { skullorbit: 5, gravedigger: 5, ossspider: 7, marrowmaw: 3, cinderhopper: 3, sheetghost: 3, sludge: 3 },
+    enemies: { skullorbit: 5, gravedigger: 5, ossspider: 7, marrowmaw: 3, cinderhopper: 3, sheetghost: 3, sludge: 3, knuckles: 6, bonemason: 2, charnel: 3 },
+    encounters: DEPTHS_ENCOUNTERS,
     bosses: ['ossuaryknight', 'mothmother', 'sleepwalker'],
     music: 'depths', hazards: { spikes: 0.4, pits: 0.45, fires: 0.35, kegs: 0.2, webs: 0.3 }, fireVariants: [0, 1, 1, 3],
     hpMul: 1.7, budget: 1.7,
@@ -160,7 +205,8 @@ export const FLOORS: FloorTheme[] = [
     pal: { floor: '#6e6258', floor2: '#3c3438', grout: '#231d20', wall: '#5a4c4a', wall2: '#433836', mortar: '#1c1516',
       rock: '#8a7c70', accent: '#e8c46a', stain: '#6a4a2a', heap: '#efe4c2', heapKind: 'wax' },
     ambient: '#0a0508', darkness: 0.46, playerLight: 86,
-    enemies: { choirboy: 6, candlewick: 6, censer: 5, penitent: 5, cherubmoth: 6, orderly: 3, nursedoll: 2 },
+    enemies: { choirboy: 6, candlewick: 6, censer: 5, penitent: 5, cherubmoth: 6, orderly: 3, nursedoll: 2, votive: 6, cantor: 2, verger: 5 },
+    encounters: CHAPEL_ENCOUNTERS,
     bosses: ['bellringer', 'choirmaster', 'matron'],
     music: 'chapel', hazards: { spikes: 0.3, pits: 0.35, fires: 0.55, kegs: 0.15 }, fireVariants: [0, 1, 1, 3],
     hpMul: 1.9, budget: 1.9,
@@ -171,7 +217,8 @@ export const FLOORS: FloorTheme[] = [
     pal: { floor: '#1e1a2e', floor2: '#171426', grout: '#0a0812', wall: '#2e2848', wall2: '#221d38', mortar: '#0c0a16',
       rock: '#3e3858', accent: '#8a7cff', stain: '#0e0c1c', heap: '#26234a', heapKind: 'ink' },
     ambient: '#030208', darkness: 0.56, playerLight: 82,
-    enemies: { blot: 6, voideye: 5, pagewraith: 6, mirrorshade: 3, hollowmaw: 3, cherubmoth: 3, skullorbit: 3, penitent: 3, wheelwraith: 3 },
+    enemies: { blot: 6, voideye: 5, pagewraith: 6, mirrorshade: 3, hollowmaw: 3, cherubmoth: 3, skullorbit: 3, penitent: 3, wheelwraith: 3, blank: 3, faceless: 2, flicker: 2 },
+    encounters: HOLLOW_ENCOUNTERS,
     bosses: ['blottedman', 'choirmaster', 'mothmother'],
     music: 'hollow', hazards: { spikes: 0.35, pits: 0.5, fires: 0.3, kegs: 0.2 }, fireVariants: [1, 3, 3, 2],
     hpMul: 2.1, budget: 2.1,
@@ -211,13 +258,13 @@ export const ALT_FLOORS: Record<string, FloorTheme> = {
     enemies: { orderly: 7, sheetghost: 8, wheelwraith: 4, mimic: 4, dripsentinel: 5, nursedoll: 4, pill: 5, monitor: 4, mourner: 3 } }),
   depths: variant(FLOORS[4], { id: 'catacombs', name: 'The Catacombs', subtitle: 'Shelves of the patient dead',
     floor: 'flag', wall: 'stone', pal: { floor: '#5a5048', floor2: '#4a423c', wall: '#4e4640', wall2: '#3a342e', rock: '#6e6458' },
-    enemies: { skullorbit: 6, ossspider: 6, gravedigger: 5, marrowmaw: 3, sheetghost: 3 } }),
+    enemies: { skullorbit: 6, ossspider: 6, gravedigger: 5, marrowmaw: 3, sheetghost: 3, knuckles: 6, bonemason: 2, charnel: 2 } }),
   chapel: variant(FLOORS[5], { id: 'belfry', name: 'The Belfry', subtitle: 'Every bell still remembers its last toll',
     floor: 'brick', wall: 'chapel', pal: { floor: '#5a4232', floor2: '#4a3628', grout: '#1e1410', heap: '#efe4c2' }, ambience: 'dust',
-    enemies: { choirboy: 5, censer: 6, penitent: 5, cherubmoth: 7, sootsprite: 3 } }),
+    enemies: { choirboy: 5, censer: 6, penitent: 5, cherubmoth: 7, sootsprite: 3, votive: 7, cantor: 2, verger: 4 } }),
   hollow: variant(FLOORS[6], { id: 'inkwell', name: 'The Black Water', subtitle: 'The river, from underneath',
     pal: { floor: '#141a2e', floor2: '#10142a', wall: '#1e2846', wall2: '#161e38', accent: '#4a8aff' },
-    enemies: { blot: 8, voideye: 5, pagewraith: 5, hollowmaw: 4, mirrorshade: 3, drowner: 3 } }),
+    enemies: { blot: 8, voideye: 5, pagewraith: 5, hollowmaw: 4, mirrorshade: 3, drowner: 3, blank: 3, faceless: 2, flicker: 2 } }),
 };
 
 // ---------------------------------------------------------------------------- new chapters
@@ -305,7 +352,7 @@ export const MARGINS_THEME: FloorTheme = {
     rock: '#5e5668', accent: '#c83a4a', stain: '#2b2f66', heap: '#e6dcc0', heapKind: 'pages' },
   ambient: '#06040c', darkness: 0.48, playerLight: 92,
   enemies: { pagewraith: 6, voideye: 5, mirrorshade: 5, blot: 4, hollowmaw: 3, penitent: 4, orderly: 3, censer: 3, ossspider: 4, marrowmaw: 3,
-    skullorbit: 3, wheelwraith: 3, sheetghost: 3, stoker: 3, drowner: 3, gravedigger: 3 },
+    skullorbit: 3, wheelwraith: 3, sheetghost: 3, stoker: 3, drowner: 3, gravedigger: 3, charnel: 2, verger: 3, blank: 2, flicker: 2 },
   bosses: ['grubmother', 'wardrobe', 'furnaceheart', 'oldstoker', 'ratking', 'bilgemaw', 'matron', 'sleepwalker', 'ossuaryknight',
     'mothmother', 'bellringer', 'choirmaster', 'blottedman', 'thornwife', 'rimebride', 'pendulum', 'typesetter', 'ironlung'],
   music: 'binding', hazards: { spikes: 0.35, pits: 0.4, fires: 0.35, kegs: 0.25, webs: 0.15 }, fireVariants: [1, 3, 3],

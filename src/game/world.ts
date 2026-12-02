@@ -340,6 +340,14 @@ export class World {
       }
       return;
     }
+    // a Cantor's halo stops one hit outright (a burn or poison tick doesn't break it), then breaks
+    if (e.data.halo && !e.isBoss && info.source !== 'burn' && info.source !== 'poison' && info.source !== 'creep') {
+      e.data.halo = null;
+      this.fx.ring(e.x, e.y - e.z - e.hitY - 6, 3, 12, '#ffe08a', 0.25);
+      this.fx.sparks(e.x, e.y - e.z - e.hitY - 6, 6, '#ffe08a', 90, 0.25);
+      this.audio.play('chime', { vol: 0.35, x: e.x, pitch: 1.7 });
+      return;
+    }
     let d = dmg;
     if (e.mark > 0) d *= 1.5;
     if (e.champion === 'armored') d *= 0.6;
@@ -670,6 +678,7 @@ export class World {
         const luck = this.player.stats.luck;
         if (v === 1) { for (let n = 0; n < rng.int(2, 4); n++) spawnDrop(this, 'button', p.x, p.y); }
         else if (v === 2) { flow.spawnEnemy(this, 'mite', p.x, p.y, true); }
+        else if (v === 4) { /* a Bone Mason's wall: just bones */ }
         else if (rng.chance(luckChance(0.12, luck))) { const kk = rollDropKind(rng, luck, 'small'); if (kk) spawnDrop(this, kk, p.x, p.y); }
         break;
       }

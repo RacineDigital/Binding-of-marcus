@@ -5,8 +5,8 @@ import { A, R, G, B, mix, hex } from '../render/color';
 export type Material = 'flesh' | 'cloth' | 'metal' | 'bone' | 'wood' | 'ink';
 const groups: [Material, RegExp][] = [
   ['metal', /pillbug|valve|stoker|furnace|pipe|grate|knight|snip|snap|typesetter|ironlung/],
-  ['cloth', /rag|moth|sheet|orderly|nurse|matron|sleepwalker|choir|penitent|wraith|bride|unwritten|author|patient|echo/],
-  ['bone', /ossuary|skull|marrow|rat/],
+  ['cloth', /rag|moth|sheet|orderly|nurse|matron|sleepwalker|choir|penitent|wraith|bride|unwritten|author|patient|echo|cantor|verger|faceless|blank/],
+  ['bone', /ossuary|skull|marrow|rat|knuckles|bonemason|charnel/],
   ['wood', /wardrobe|spool|nest|mimic|pendulum|unbound|remembers|bookbinder|page/],
   ['ink', /mite|drip|sludge|blot|void|hollow/],
 ];

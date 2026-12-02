@@ -33,6 +33,8 @@ export class Player {
   buttons = 0; keys = 0; bombs = 0;
   goldKey = false; goldBomb = false;
   items = new Map<string, number>(); itemOrder: string[] = [];
+  /** Seconds left wading through a blank patch (slowed). */
+  mire = 0;
   active: string | null = null; charge = 0; timedAcc = 0; activeRoomUses = 0;
   consumables: { kind: 'page' | 'sweet'; id: string }[] = []; consumableSlots = 1;
   charms: string[] = []; charmSlots = 1;
@@ -152,7 +154,9 @@ export class Player {
     // ------------------------------------------------ movement
     const mv = locked ? { x: 0, y: 0 } : inp.moveVector();
     const focus = !locked && inp.isDown('focus');
-    const top = MOVE_PX * this.stats.speed * (focus ? 0.55 : 1);
+    // wading through a blank patch (the Blank) slows you
+    if (this.mire > 0) this.mire -= dt;
+    const top = MOVE_PX * this.stats.speed * (focus ? 0.55 : 1) * (this.mire > 0 ? 0.6 : 1);
     const tx = mv.x * top, ty = mv.y * top;
     // eased in and out like Isaac: a quick but soft start, and a short glide to a stop
     const accel = (mv.x || mv.y) ? 22 : 15;

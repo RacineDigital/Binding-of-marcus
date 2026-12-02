@@ -10,10 +10,13 @@ import { WARD2_ENEMIES } from './defs_ward2';
 import { DEPTHS_ENEMIES } from './defs_depths';
 import { CHAPEL_ENEMIES } from './defs_chapel';
 import { HOLLOW_ENEMIES } from './defs_hollow';
+import { DEPTHS2_ENEMIES } from './defs_depths2';
+import { CHAPEL2_ENEMIES } from './defs_chapel2';
+import { HOLLOW2_ENEMIES } from './defs_hollow2';
 import { BOSSES } from '../bosses/registry';
 
 export const ENEMY_DEFS: EnemyDef[] = [
-  ...CELLAR_ENEMIES, ...CELLAR2_ENEMIES, ...BOILER_ENEMIES, ...BOILER2_ENEMIES, ...UNDER_ENEMIES, ...UNDER2_ENEMIES, ...WARD_ENEMIES, ...WARD2_ENEMIES, ...DEPTHS_ENEMIES, ...CHAPEL_ENEMIES, ...HOLLOW_ENEMIES,
+  ...CELLAR_ENEMIES, ...CELLAR2_ENEMIES, ...BOILER_ENEMIES, ...BOILER2_ENEMIES, ...UNDER_ENEMIES, ...UNDER2_ENEMIES, ...WARD_ENEMIES, ...WARD2_ENEMIES, ...DEPTHS_ENEMIES, ...DEPTHS2_ENEMIES, ...CHAPEL_ENEMIES, ...CHAPEL2_ENEMIES, ...HOLLOW_ENEMIES, ...HOLLOW2_ENEMIES,
 ];
 // regular enemies move about a third faster than they were first written to
 const ENEMY_PACE = 1.3;

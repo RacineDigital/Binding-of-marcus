@@ -102,6 +102,10 @@ export const ENEMY_INK: Record<string, string> = {
   blot: 'unwrite', pagewraith: 'unwrite',
   orderly: 'phase', sheetghost: 'phase',
   rat: 'scurry',
+  // Floors V-VII, 3.19
+  knuckles: 'swarm', bonemason: 'ward', charnel: 'lurch',
+  votive: 'ember', cantor: 'hymn', verger: 'lurch',
+  blank: 'unwrite', faceless: 'phase', flicker: 'phase',
 };
 
 /** Two essences written side by side (both at II or more) annotate each other. */

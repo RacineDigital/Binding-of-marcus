@@ -250,6 +250,46 @@ function drawEnemyBody(w: World, ctx: CanvasRenderingContext2D, e: Enemy, sx: nu
     ctx.save(); ctx.globalAlpha = aim.locked ? 0.75 + 0.25 * Math.sin(w.time * 40) : 0.35; ctx.strokeStyle = aim.locked ? '#ff4030' : '#ff8070'; ctx.lineWidth = aim.locked ? 2 : 1;
     ctx.beginPath(); ctx.moveTo(sx + Math.cos(aim.a) * 10, sy - 6 + Math.sin(aim.a) * 6); ctx.lineTo(sx + Math.cos(aim.a) * 260, sy - 6 + Math.sin(aim.a) * 260); ctx.stroke(); ctx.restore();
   }
+  const sweep = e.data.sweep as { a: number; r: number; arc: number; t: number } | null | undefined;
+  if (sweep && !e.dead && e.state === 'raise') {
+    // a Verger's sweep: the arc its staff will cover, filling in as it raises the staff
+    const k = Math.min(1, sweep.t / 0.5);
+    ctx.save(); ctx.globalAlpha = 0.12 + 0.18 * k; ctx.fillStyle = '#ffc860';
+    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.ellipse(sx, sy, sweep.r, sweep.r * 0.72, 0, sweep.a - sweep.arc, sweep.a + sweep.arc); ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = 0.5 + 0.4 * k; ctx.strokeStyle = '#ffe090'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.ellipse(sx, sy, sweep.r, sweep.r * 0.72, 0, sweep.a - sweep.arc, sweep.a + sweep.arc); ctx.stroke(); ctx.restore();
+  }
+  const patches = e.data.patches as { x: number; y: number; r: number; t: number; life: number }[] | undefined;
+  if (patches?.length && !e.dead) {
+    // the Blank's erased floor: white, with a ragged rubbed-out edge; it grows in, and fades at the end
+    for (const q of patches) {
+      const grow = Math.min(1, q.t / 0.2), fade = Math.min(1, (q.life - q.t) / 0.8), px = snap(q.x - e.x + sx), py = snap(q.y - e.y + sy);
+      ctx.save(); ctx.globalAlpha = 0.5 * grow * fade; ctx.fillStyle = '#eef0f4';
+      ctx.beginPath(); ctx.ellipse(px, py, q.r * grow, q.r * 0.72 * grow, 0, 0, TAU); ctx.fill();
+      ctx.globalAlpha = 0.7 * grow * fade; ctx.strokeStyle = '#b8bcc8'; ctx.lineWidth = 1; ctx.setLineDash([2, 3]); ctx.lineDashOffset = w.time * 6;
+      ctx.beginPath(); ctx.ellipse(px, py, q.r * grow, q.r * 0.72 * grow, 0, 0, TAU); ctx.stroke(); ctx.restore();
+    }
+  }
+  const links = e.data.links as Enemy[] | undefined;
+  if (links?.length && !e.dead) {
+    // the Flicker's static threads: jittery broken lines to the creatures it guards
+    ctx.save(); ctx.strokeStyle = '#a8f0ff'; ctx.lineWidth = 1; ctx.globalAlpha = 0.45 + 0.25 * Math.sin(w.time * 30);
+    for (const x of links) {
+      if (x.dead) continue;
+      const tx = snap(x.x - e.x + sx), ty = snap(x.y - x.z - x.hitY - e.y + sy), fx = sx, fy = sy - e.z - e.hitY;
+      ctx.beginPath(); ctx.moveTo(fx, fy);
+      for (let i = 1; i < 6; i++) { const k = i / 6; ctx.lineTo(fx + (tx - fx) * k + (Math.random() - 0.5) * 3, fy + (ty - fy) * k + (Math.random() - 0.5) * 3); }
+      ctx.lineTo(tx, ty); ctx.setLineDash([3, 2]); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  if (e.data.halo && !e.dead && !e.hidden) {
+    // a Cantor's halo: a gold ring over the head; it stops one hit
+    const hy = sy - e.z - e.hitY * 2 - 4;
+    ctx.save(); ctx.globalAlpha = 0.75 + 0.2 * Math.sin(w.time * 5); ctx.strokeStyle = '#ffe08a'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.ellipse(sx, hy, Math.max(4, e.r * 0.7), 1.8, 0, 0, TAU); ctx.stroke(); ctx.restore();
+    w.r.addGlow(sx, hy, 10, '#ffe08a', 0.18);
+  }
   if (e.def.aura && !e.dead && e.spawnT <= 0) {
     const a = e.def.aura;
     ctx.save(); ctx.globalAlpha = 0.28 + 0.08 * Math.sin(w.time * 3); ctx.strokeStyle = a.color; ctx.lineWidth = 1; ctx.setLineDash([3, 3]); ctx.lineDashOffset = -w.time * 8;
