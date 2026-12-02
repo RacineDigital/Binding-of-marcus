@@ -154,6 +154,8 @@ export class MenuSystem {
     s.t += dt;
     const m = this.g.input.takeMouse();
     if (s.pointer && (m.moved || m.clicked || m.wheel) && this.pauseGuard <= 0) s.pointer(m.x, m.y, m.clicked, m.moved, m.wheel);
+    // on a touch screen, a tap on a page with nothing to point at (a story card, a summary) goes on
+    else if (!s.pointer && m.clicked && this.g.input.usingTouch && this.pauseGuard <= 0) keys = [...keys, 'confirm'];
     if (this.top() !== s && this.top()) return; // a click opened another screen
     s.update(keys, dt);
   }
@@ -798,6 +800,8 @@ export class MenuSystem {
       { label: 'Effects', value: () => (st().lowFx ? 'Low (for slower computers)' : 'Full'), ok: () => { st().lowFx = !st().lowFx; g.save.markDirty(); } },
       { label: 'Show FPS', value: () => (st().showFps ? 'On' : 'Off'), ok: () => { st().showFps = !st().showFps; g.save.markDirty(); } },
       { label: 'Controller rumble', value: () => pct(st().rumble ?? 1), left: () => { st().rumble = clamp(Math.round(((st().rumble ?? 1) - 0.25) * 4) / 4, 0, 1); g.applySettings(); g.save.markDirty(); g.input.rumble(0.6, 150); }, right: () => { st().rumble = clamp(Math.round(((st().rumble ?? 1) + 0.25) * 4) / 4, 0, 1); g.applySettings(); g.save.markDirty(); g.input.rumble(0.6, 150); } },
+      // a touchscreen laptop can switch the on-screen sticks off (never offered while they're the only way to play)
+      ...(!g.input.usingTouch ? [{ label: 'Touch controls', value: () => (st().touchControls === 'off' ? 'Off' : 'When the screen is touched'), ok: () => { st().touchControls = st().touchControls === 'off' ? 'auto' : 'off'; g.applySettings(); g.save.markDirty(); } }] : []),
       { label: 'Pause when away', value: () => (st().autoPause !== false ? 'On' : 'Off'), ok: () => { st().autoPause = st().autoPause === false; g.save.markDirty(); } },
       { label: 'Diagonal keyboard aiming', value: () => (st().diagonalAim ? 'On' : 'Off'), ok: () => { st().diagonalAim = !st().diagonalAim; g.applySettings(); g.save.markDirty(); } },
       { label: 'Fire button-drop chance', value: () => pct(st().fireDropChance), left: () => { st().fireDropChance = clamp(Math.round((st().fireDropChance - 0.05) * 100) / 100, 0, 0.5); g.save.markDirty(); }, right: () => { st().fireDropChance = clamp(Math.round((st().fireDropChance + 0.05) * 100) / 100, 0, 0.5); g.save.markDirty(); } },
@@ -954,6 +958,13 @@ export class MenuSystem {
           if (k === 'confirm') { self.pop(); if (sel === 0) yes(); return; }
         }
       },
+      pointer(x, y, click, moved) {
+        // Yes and No are tappable/clickable; anywhere else on the page does nothing
+        const i = y > 148 && y < 172 ? (Math.abs(x - 200) < 30 ? 0 : Math.abs(x - 280) < 30 ? 1 : -1) : -1;
+        if (i < 0) return;
+        if (moved && sel !== i) { sel = i; self.sfxMove(); }
+        if (click) { sel = i; self.pop(); if (sel === 0) yes(); }
+      },
       render(ctx) {
         ctx.fillStyle = 'rgba(4,2,6,0.7)'; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
         page(ctx, 120, 90, 240, 90, 1, 12);
@@ -1106,7 +1117,8 @@ export class MenuSystem {
           if (k === 'confirm') { self.push(self.controlsScreen(overlay)); return; }
         }
       },
-      pointer(_x, _y, click) { if (click) self.push(self.controlsScreen(overlay)); },
+      // on a touch screen there are no keys to rebind: Back is the way out
+      pointer(_x, _y, click) { if (click && !g.input.usingTouch) self.push(self.controlsScreen(overlay)); },
       render(ctx) {
         ctx.fillStyle = overlay ? 'rgba(4,2,6,0.6)' : 'rgba(4,2,6,0.8)'; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
         book(ctx, BX, BY, BW, BH, 33);
@@ -1125,15 +1137,22 @@ export class MenuSystem {
           [{ pad: 'lstick' }, { pad: 'dpad' }], [{ pad: 'rstick' }, ...(['shootUp', 'shootLeft', 'shootDown', 'shootRight'] as Action[]).flatMap(pb)],
           pb('focus'), pb('bomb'), pb('active'), pb('consumable'), pb('swap'), pb('drop'), pb('map'), [{ pad: 9 }],
         ];
+        // playing by touch: where each control is on the screen
+        const touchRows = ['Thumb on the left side', 'Thumb on the right side', 'Push the stick gently', 'Bomb button', 'Use button', 'Page button',
+          'Swap button', 'Drop button (hold)', 'Map button (hold)', 'II at the top'];
+        const touch = g.input.usingTouch;
         rows.forEach(([label, caps], i) => {
           const y = 58 + i * 16; text(ctx, label, L, y, 7.5, INK2, 'left', FONT_BODY, 600, false);
+          if (touch) { text(ctx, touchRows[i], L + 170, y, 7.5, INK, 'right', FONT_BODY, 600, false); return; }
           if (!pad) { keycaps(ctx, caps, L + 170, y + 1); return; }
           const gs = padRows[i];
           if (gs.length) drawGlyphs(ctx, gs, L + 170 - glyphsWidth(ctx, gs, 8.5), y - 2.4, 8.5); else text(ctx, '—', L + 170, y, 7.5, INK2, 'right', FONT_BODY, 600, false);
         });
         text(ctx, 'Hold fire to charge beams, sprays and swings when you have them.', L, BY + BH - 24, 6.5, INK2, 'left', FONT_BODY, 600, false);
-        const cw = drawGlyphs(ctx, glyphsFor('confirm'), L, BY + BH - 15.4, 7);
-        text(ctx, pad ? 'change controller buttons' : 'change key bindings', L + cw + 3, BY + BH - 13, 6.5, '#8a2a2a', 'left', FONT_BODY, 700, false);
+        if (!touch) {
+          const cw = drawGlyphs(ctx, glyphsFor('confirm'), L, BY + BH - 15.4, 7);
+          text(ctx, pad ? 'change controller buttons' : 'change key bindings', L + cw + 3, BY + BH - 13, 6.5, '#8a2a2a', 'left', FONT_BODY, 700, false);
+        } else text(ctx, 'The aiming stick fires at any angle while you hold it.', L, BY + BH - 13, 6.5, '#8a2a2a', 'left', FONT_BODY, 700, false);
         // reading the house
         heading(ctx, 'Reading the house', R, 40, 11, INK, 'left', false);
         const doors: [string, string][] = [['treasure', 'Treasure: choose one of two'], ['shop', 'Shop: spend buttons'], ['boss', 'The floor\'s boss'], ['library', 'Library: pages and books'],

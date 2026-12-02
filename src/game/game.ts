@@ -2,6 +2,8 @@
 import { soundscapeFor } from '../audio/ambience';
 import { Renderer } from '../render/renderer';
 import { Input, DEFAULT_PAD, type Action } from '../core/input';
+import { TouchControls, type TouchHud } from '../core/touch';
+import { itemIconCanvas } from '../art/items';
 import { AudioEngine } from '../audio/audio';
 import { SaveManager } from '../save/save';
 import { FIXED_DT, VIEW_W, VIEW_H } from '../core/constants';
@@ -47,10 +49,14 @@ export class Game {
   private buffered = new Map<Action, number>();
   perf = { update: 0, render: 0, present: 0 };
   private cv: HTMLCanvasElement;
+  touch: TouchControls;
   constructor(cv: HTMLCanvasElement) {
     this.cv = cv;
     this.r = new Renderer(cv);
     this.input = new Input(cv);
+    // phones and tablets: twin sticks and buttons over the game, switched on by the first touch
+    this.touch = new TouchControls();
+    this.input.touch = this.touch;
     // on Steam the controller family comes from Steam Input (which shows every pad to the game as an Xbox one)
     this.input.padKindHint = () => steamPadKind();
     window.addEventListener('gamepadconnected', () => setTimeout(() => this.input.refreshPadKind(), 1500));
@@ -80,6 +86,10 @@ export class Game {
     const unlockAudio = () => { this.audio.unlock(); };
     window.addEventListener('keydown', unlockAudio);
     window.addEventListener('pointerdown', unlockAudio);
+    // phones only let sound start from the end of a touch
+    window.addEventListener('pointerup', unlockAudio);
+    window.addEventListener('touchend', unlockAudio);
+    this.touch.onTouch = unlockAudio;
     window.addEventListener('gamepadconnected', unlockAudio);
     // F9 (or F12) saves a screenshot: to Pictures/Lost Marcus on desktop, a download in the browser.
     // On Steam, F12 is Steam's own screenshot key, so it's left to Steam.
@@ -90,7 +100,11 @@ export class Game {
     window.addEventListener('blur', away);
     document.addEventListener('visibilitychange', () => { if (document.hidden) away(); });
     window.addEventListener('gamepaddisconnected', away);
-    window.addEventListener('beforeunload', () => { if (this.scene === 'run' && this.world && !this.world.player.dead && this.world.deathT < 0) this.saveSnapshot(); this.save.flush(); });
+    const keep = () => { if (this.scene === 'run' && this.world && !this.world.player.dead && this.world.deathT < 0) this.saveSnapshot(); this.save.flush(); };
+    window.addEventListener('beforeunload', keep);
+    // a phone may close a page it has put in the background without ever saying goodbye: save on the way out
+    window.addEventListener('pagehide', keep);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) keep(); });
   }
 
   pauseRun(): void {
@@ -120,6 +134,7 @@ export class Game {
     this.input.padBindings = { ...structuredClone(DEFAULT_PAD), ...structuredClone(s.padBindings ?? {}) };
     this.input.diagonalAim = s.diagonalAim;
     this.input.rumbleScale = s.rumble ?? 1;
+    if (this.touch) { this.touch.setting = s.touchControls === 'off' ? 'off' : 'auto'; if (this.touch.setting === 'off') this.touch.sleep(); }
     this.r.mode = s.scale; this.r.resize();
     this.audio.setVolumes(s.music, s.sfx, s.ambience ?? 0.6);
   }
@@ -132,6 +147,28 @@ export class Game {
     if (hide === this.cursorHidden) return;
     this.cursorHidden = hide;
     this.cv.style.cursor = hide ? 'none' : '';
+  }
+
+  /** Tell the touch layer what is on screen: play (sticks and buttons) or a menu (taps and Back). */
+  private updateTouch(): void {
+    const t = this.touch;
+    if (!t.active && t.mode === 'off') { t.update({ mode: 'off', rect: this.gameRect() }); return; }
+    const w = this.world, play = this.scene === 'run' && !!w && !this.paused && !w.player.dead && w.deathT < 0;
+    // holding the phone upright mid-fight pauses (the layer asks for it to be turned)
+    if (play && t.portrait()) this.autoPause();
+    const h: TouchHud = { mode: play ? 'play' : 'menu', rect: this.gameRect() };
+    if (play && w) {
+      const pl = w.player, act = pl.active ? getItem(pl.active) : null;
+      h.bombs = pl.bombs; h.hasActive = !!act; h.activeReady = !!act && (!act.active || pl.charge >= act.active.charge);
+      h.activeIcon = act ? itemIconCanvas(act.id) : null;
+      h.consumables = pl.consumables.length; h.charms = pl.charms.length;
+    } else h.noBack = this.scene === 'menu' && this.menus.stack.length <= 1;
+    t.update(h);
+  }
+  /** Where the game's picture is on screen, in CSS pixels. */
+  gameRect(): { x: number; y: number; w: number; h: number } {
+    const r = this.r, dpr = Math.min(window.devicePixelRatio || 1, 2);
+    return { x: r.offX / dpr, y: r.offY / dpr, w: (VIEW_W * r.scale) / dpr, h: (VIEW_H * r.scale) / dpr };
   }
 
   start(): void {
@@ -147,6 +184,7 @@ export class Game {
       if (this.fpsAcc >= 0.5) { this.fps = this.fpsN / this.fpsAcc; this.fpsAcc = 0; this.fpsN = 0; }
       this.input.pollPad(dt);
       this.updateCursor();
+      this.updateTouch();
       this.acc += dt;
       let steps = 0;
       const t0 = performance.now();

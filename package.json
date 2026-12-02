@@ -1,7 +1,7 @@
 {
   "name": "lost-marcus",
   "private": true,
-  "version": "3.17.7",
+  "version": "3.18.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,7 +11,7 @@
     "test": "tsx tests/run.ts",
     "smoke": "tsx tests/smoke.ts",
     "test:boot": "tsx tests/boot.ts",
-    "test:e2e": "tsx tests/e2e.ts && tsx tests/controller.ts && tsx tests/feel.ts && tsx tests/inklings.ts && tsx tests/ambience.ts && tsx tests/cellar.ts && tsx tests/boiler.ts && tsx tests/under.ts && tsx tests/ward.ts && tsx tests/bosses.ts",
+    "test:e2e": "tsx tests/e2e.ts && tsx tests/controller.ts && tsx tests/touch.ts && tsx tests/feel.ts && tsx tests/inklings.ts && tsx tests/ambience.ts && tsx tests/cellar.ts && tsx tests/boiler.ts && tsx tests/under.ts && tsx tests/ward.ts && tsx tests/bosses.ts",
     "test:soak": "tsx tests/soak.ts",
     "test:extreme": "tsx tests/tools/extreme.ts",
     "test:synergy": "tsx tests/synergy.ts",

@@ -1,0 +1,51 @@
+name: Play in the browser
+
+# Publishes the browser build to GitHub Pages, so anyone (on a phone too) can play the newest version
+# at https://racinedigital.github.io/Binding-of-marcus/ without downloading anything.
+# Runs when a release goes out (package.json changes on the default branch) or by hand.
+#
+# One-time setup in the repository: Settings -> Pages -> Build and deployment -> Source: GitHub Actions.
+on:
+  push:
+    branches: ['claude/practical-knuth-z4eu57']
+    paths: ['package.json', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      # the hosted page is always the newest version: it never shows "a new version is out"
+      LOST_MARCUS_DISTRIBUTION: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: cp THIRD_PARTY_NOTICES.txt dist/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

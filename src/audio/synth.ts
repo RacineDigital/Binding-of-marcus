@@ -43,7 +43,7 @@ export class SynthAudio extends AudioEngine {
       this.music.setIntensity(this.pendingIntensity);
       this.renderAll();
     }
-    if (this.ctx.state === 'suspended') this.ctx.resume();
+    if (this.ctx.state !== 'running' && this.ctx.state !== 'closed') void this.ctx.resume().catch(() => {});
   }
 
   private async renderAll(): Promise<void> {

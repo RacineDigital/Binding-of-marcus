@@ -434,6 +434,28 @@ fewer items overall. Measured with `tests/tools/itemflow.ts` (headless, 200 seed
 - **Behaviour, every regular enemy**: a slow breathing sway, no flickering about-face (one turn per
   0.15 s), and stride animations hold still while the creature isn't moving.
 
+### 3.18.0: phones and tablets (touch controls, browser hosting)
+
+- **Touch controls** (`src/core/touch.ts`): one HTML layer over the canvas, sized in CSS pixels and
+  kept out of the notch/home-bar areas. Play: floating twin sticks (left 42% of the game picture
+  moves, analog with a 7 px dead zone; the rest aims at any angle and fires while held, 14 px dead
+  zone), buttons bottom-right (Bomb, Use with the active item's icon and a glow when charged, Page,
+  Swap and Drop only when they do something), Map (hold) and pause at the top. Menus: a tap is a
+  click at that spot, a drag is the mouse wheel, a sideways swipe is left/right, Back in the corner;
+  a screen with no pointer handling takes a tap as confirm (confirm dialogs got Yes/No hit areas, so
+  a stray tap never confirms). `Input` merges touch into `isDown/wasPressed/moveVector/aimVector/
+  takeMenu/takeMouse`; any key, controller input or real mouse hides the layer, a touch brings it back.
+- Hints use the on-screen names (`bindLabel`), the prompt bar hides, Help shows touch controls.
+- Holding the phone upright pauses and asks for landscape; Safari on an iPhone suggests Add to Home
+  Screen once (it can't go full screen otherwise); Android/iPad go full screen on the first touch.
+- Audio unlock also on `pointerup`/`touchend`; a suspended or "interrupted" AudioContext resumes.
+- The run is saved on `pagehide` and when the page is hidden (phones close background pages).
+- Hosting: `.github/workflows/pages.yml` and `public/manifest.webmanifest` + icons (see RELEASING.md).
+- Verified: `tests/touch.ts` (38 checks on an emulated iPhone: sticks, both at once, buttons,
+  map hold, pause/Options/Back/confirm by tap, drag-scroll, keyboard hand-over, portrait pause), all
+  suites. **Not verified**: a real iPhone (Safari's Ogg Vorbis support varies by iOS version; if a
+  recording can't be decoded the synth fallback plays, as before).
+
 ## 5. Known issues
 
 - One randomized e2e check ("the build fights") failed once and passed on re-run: enemies spawn at

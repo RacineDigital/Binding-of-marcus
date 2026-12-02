@@ -1,4 +1,5 @@
-// Unified keyboard + gamepad input with rebindable actions and per-step edge detection.
+// Unified keyboard + gamepad + touch input with rebindable actions and per-step edge detection.
+import type { TouchControls } from './touch';
 export type Action =
   | 'moveUp' | 'moveDown' | 'moveLeft' | 'moveRight'
   | 'shootUp' | 'shootDown' | 'shootLeft' | 'shootRight'
@@ -62,6 +63,7 @@ export function padButtonOf(a: Action): number | undefined { return (liveInput?.
 /** What to press for an action right now: your own key binding, or the controller button when playing on a pad. */
 export function bindLabel(a: Action): string {
   const inp = liveInput;
+  if (inp?.usingTouch) return TOUCH_LABELS[a];
   if (inp?.usingPad) { const b = padButtonOf(a); if (b !== undefined) return padLabel(b); }
   const codes = inp?.bindings[a] ?? DEFAULT_BINDINGS[a];
   return codes.length ? keyLabel(codes[0]) : 'unbound';
@@ -70,6 +72,14 @@ export function bindLabel(a: Action): string {
 export function fmtKeys(s: string): string {
   return s.replace(/\{(\w+)\}/g, (m, a) => (a in DEFAULT_BINDINGS ? bindLabel(a as Action) : m));
 }
+
+/** The on-screen control for each action, for hints when playing by touch. */
+const TOUCH_LABELS: Record<Action, string> = {
+  moveUp: 'the left stick', moveDown: 'the left stick', moveLeft: 'the left stick', moveRight: 'the left stick',
+  shootUp: 'the right stick', shootDown: 'the right stick', shootLeft: 'the right stick', shootRight: 'the right stick',
+  active: 'the Use button', bomb: 'the Bomb button', consumable: 'the Page button', focus: 'a light push of the stick',
+  pause: 'the pause button', map: 'the Map button', drop: 'the Drop button', swap: 'the Swap button',
+};
 
 export type MenuKey = 'up' | 'down' | 'left' | 'right' | 'confirm' | 'back' | 'tabL' | 'tabR';
 
@@ -115,6 +125,10 @@ export class Input {
   lastMouse = 0;
   /** Mouse in virtual (480x270) coordinates; `clicked` is set for one menu update. */
   mouse = { x: -1, y: -1, moved: false, clicked: false, down: false, wheel: 0, active: false };
+  /** On-screen touch controls, when the game made them (phones and tablets). */
+  touch: TouchControls | null = null;
+  /** The screen is the controller right now (the layer is up). */
+  get usingTouch(): boolean { return !!this.touch?.active; }
   /** Converts client pixels to virtual coordinates (set by the game, which knows the scaling). */
   toView: ((cx: number, cy: number) => [number, number]) | null = null;
 
@@ -124,6 +138,7 @@ export class Input {
       if (e.code === 'Tab' || e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
       this.usingPad = false;
       this.anyKeyPressed = true;
+      this.touch?.sleep();
       if (this.captureNext) { const cb = this.captureNext; this.captureNext = null; cb(e.code); e.preventDefault(); return; }
       // while typing (a seed), keys go to the text only: Enter/Esc end it without also acting in the menu
       if (this.textCapture) { this.textCapture(e.key); e.preventDefault(); this.down.add(e.code); return; }
@@ -145,8 +160,8 @@ export class Input {
     target.addEventListener('mousedown', () => target.focus());
     const pos = (e: PointerEvent | MouseEvent) => { if (this.toView) { const [x, y] = this.toView(e.clientX, e.clientY); this.mouse.x = x; this.mouse.y = y; } };
     // the mouse in use means keyboard-and-mouse prompts again
-    target.addEventListener('pointermove', (e) => { pos(e); this.mouse.moved = true; this.mouse.active = true; this.usingPad = false; this.lastMouse = performance.now(); });
-    target.addEventListener('pointerdown', (e) => { pos(e); this.usingPad = false; this.lastMouse = performance.now(); if (e.button === 0) { this.mouse.down = true; this.mouse.clicked = true; this.mouse.active = true; } });
+    target.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse') return; pos(e); this.mouse.moved = true; this.mouse.active = true; this.usingPad = false; this.lastMouse = performance.now(); });
+    target.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') this.touch?.sleep(); pos(e); this.usingPad = false; this.lastMouse = performance.now(); if (e.button === 0) { this.mouse.down = true; this.mouse.clicked = true; this.mouse.active = true; } });
     window.addEventListener('pointerup', () => { this.mouse.down = false; });
     target.addEventListener('wheel', (e) => { this.mouse.wheel += Math.sign(e.deltaY); }, { passive: true });
     target.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -209,7 +224,7 @@ export class Input {
         if (!PAD_BINDABLE.includes(b)) continue;
         const cb = this.captureNextPad; this.captureNextPad = null; cb(b); continue;
       }
-      this.padPressed.add(b); this.usingPad = true; this.anyKeyPressed = true;
+      this.padPressed.add(b); this.usingPad = true; this.anyKeyPressed = true; this.touch?.sleep();
       const m: MenuKey | null = b === 12 ? 'up' : b === 13 ? 'down' : b === 14 ? 'left' : b === 15 ? 'right'
         : b === 0 ? 'confirm' : b === 1 ? 'back' : b === 9 ? 'back' : b === 4 ? 'tabL' : b === 5 ? 'tabR' : null;
       if (m) this.menuQueue.push(m);
@@ -220,7 +235,7 @@ export class Input {
     if (Math.abs(ay) > 0.6 && Math.abs(ay) >= Math.abs(ax)) dir = ay < 0 ? 'up' : 'down';
     else if (Math.abs(ax) > 0.6) dir = ax < 0 ? 'left' : 'right';
     if (dir) {
-      this.usingPad = true;
+      this.usingPad = true; this.touch?.sleep();
       if (dir !== this.padMenuDir) { this.menuQueue.push(dir); this.padRepeat = 0.35; }
       else { this.padRepeat -= dt; if (this.padRepeat <= 0) { this.menuQueue.push(dir); this.padRepeat = 0.1; } }
     }
@@ -239,22 +254,29 @@ export class Input {
     return a === 'pause' && !pb.includes(9) ? [...pb, 9] : pb;
   }
   isDown(a: Action): boolean {
+    if (this.touch?.active && this.touch.held.has(a)) return true;
     for (const c of this.bindings[a]) if (this.down.has(c)) return true;
     for (const b of this.padFor(a)) if (this.padDown.has(b)) return true;
     return false;
   }
   wasPressed(a: Action): boolean {
+    if (this.touch?.active && this.touch.pressed.has(a)) return true;
     for (const c of this.bindings[a]) if (this.pressed.has(c)) return true;
     for (const b of this.padFor(a)) if (this.padPressed.has(b)) return true;
     return false;
   }
   /** Called after each fixed simulation step to consume edge-triggered presses. */
-  endStep(): void { this.pressed.clear(); this.padPressed.clear(); }
+  endStep(): void { this.pressed.clear(); this.padPressed.clear(); this.touch?.endStep(); }
   /** Menu navigation keys pressed since last call. */
-  takeMenu(): MenuKey[] { const q = this.menuQueue; this.menuQueue = []; return q; }
+  takeMenu(): MenuKey[] { const q = this.menuQueue; this.menuQueue = []; if (this.touch) q.push(...this.touch.takeMenu()); return q; }
   /** Mouse state for this menu update; resets the one-shot flags. */
-  takeMouse(): { x: number; y: number; moved: boolean; clicked: boolean; wheel: number } { const m = { ...this.mouse }; this.mouse.moved = false; this.mouse.clicked = false; this.mouse.wheel = 0; return m; }
-  clearMenu(): void { this.menuQueue = []; }
+  takeMouse(): { x: number; y: number; moved: boolean; clicked: boolean; wheel: number } {
+    // a tap on the touch layer is a click where it landed, and a drag is the mouse wheel
+    const tap = this.touch?.takeTap();
+    if (tap && this.toView) { const [x, y] = this.toView(tap.x, tap.y); this.mouse.x = x; this.mouse.y = y; this.mouse.clicked = true; this.mouse.moved = true; }
+    const tw = this.touch?.takeWheel() ?? 0; if (tw) this.mouse.wheel += tw;
+    const m = { ...this.mouse }; this.mouse.moved = false; this.mouse.clicked = false; this.mouse.wheel = 0; return m; }
+  clearMenu(): void { this.menuQueue = []; this.touch?.takeMenu(); }
 
   moveVector(): { x: number; y: number } {
     let x = 0, y = 0;
@@ -262,6 +284,8 @@ export class Input {
     if (this.isDown('moveRight')) x += 1;
     if (this.isDown('moveUp')) y -= 1;
     if (this.isDown('moveDown')) y += 1;
+    // the touch stick is analog like a controller's: a light push walks slowly
+    if (x === 0 && y === 0 && this.touch?.active && (this.touch.move.x || this.touch.move.y)) return { ...this.touch.move };
     if (x === 0 && y === 0) {
       x = this.padAxes[0]; y = this.padAxes[1];
       if (!(this.padDown.has(12) || this.padDown.has(13) || this.padDown.has(14) || this.padDown.has(15))) {
@@ -278,6 +302,7 @@ export class Input {
 
   /** Aim direction or null when not firing. Analog aim on the right stick is free-angle. */
   aimVector(): { x: number; y: number } | null {
+    if (this.touch?.active && this.touch.aim) return { ...this.touch.aim };
     const rx = this.padAxes[2], ry = this.padAxes[3];
     if (Math.hypot(rx, ry) > 0.45) { const l = Math.hypot(rx, ry); return { x: rx / l, y: ry / l }; }
     const held = (['shootUp', 'shootDown', 'shootLeft', 'shootRight'] as Action[]).filter((a) => this.isDown(a));

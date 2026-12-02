@@ -21,6 +21,25 @@ Open the repository's **Releases** page and download one of these (every version
 - **Any computer:** the zip. Unzip it and double-click **Lost Marcus.html**. It is one
   self-contained file that runs offline in any modern browser and saves in the browser's storage.
 
+- **Phone or tablet (iPhone, iPad, Android):** play at
+  **https://racinedigital.github.io/Binding-of-marcus/**, nothing to install. Hold the phone sideways.
+  On an iPhone, tap Share and **Add to Home Screen** to play full screen from its own icon (Safari
+  can't hide its bars otherwise, and saves on the home screen are kept for good). See *Touch
+  controls* below.
+
+### Touch controls
+The first touch brings up on-screen controls (a key, controller or mouse puts them away again):
+- **Left thumb, anywhere on the left:** a stick appears under it. Push gently to walk slowly.
+- **Right thumb, anywhere on the right:** an aiming stick. Marcus fires that way, at any angle,
+  for as long as you hold it (charged attacks charge while you hold).
+- **Buttons, bottom right:** Bomb, Use (your active item, and doors, machines and beggars), Page
+  (only when you have one), Swap and Drop (only when they do something).
+- **Top:** Map (hold) and II to pause.
+- **Menus:** tap to choose, drag to scroll, swipe sideways to turn pages, and **Back** in the
+  top corner. Turning the phone upright mid-run pauses it.
+
+Sound starts after the first touch. If there's none on an iPhone, check the silent switch.
+
 ### Discord status (desktop)
 The Windows version can show what you're doing on your Discord profile ("Playing Lost Marcus",
 the chapter, the boss you're fighting and how long the run has lasted). It needs a Discord

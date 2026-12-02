@@ -39,6 +39,16 @@ controller input and save persistence in the actual itch.io iframe. Browser
 privacy settings can restrict iframe storage; Save Slots export/import lets
 players keep a separate backup.
 
+## Browser play on GitHub Pages (phones too)
+
+`.github/workflows/pages.yml` publishes `npm run build` (made with `LOST_MARCUS_DISTRIBUTION=web`,
+so the hosted page never shows "a new version is out") to
+https://racinedigital.github.io/Binding-of-marcus/ whenever `package.json` changes on the default
+branch, or by hand from the Actions tab. **One-time setup:** Settings -> Pages -> Build and
+deployment -> Source: *GitHub Actions*. `public/` holds the web manifest and home-screen icons
+(made from `electron/icon.png`). Touch controls (`src/core/touch.ts`) are covered by
+`tests/touch.ts`, which drives an emulated iPhone held sideways.
+
 ## Art and music
 
 Opening enemies have authored articulated sprites in `src/art/cellar-creatures.ts`.

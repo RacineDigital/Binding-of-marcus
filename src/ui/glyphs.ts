@@ -162,6 +162,8 @@ export function glyphsWidth(ctx: CanvasRenderingContext2D, gs: Glyph[], h: numbe
 
 /** The control hints along the bottom edge, in a small dark pill: glyphs for the device in use, then what they do. */
 export function promptBar(ctx: CanvasRenderingContext2D, items: Prompt[], y = VIEW_H - 15): void {
+  // playing by touch there are no keys to name: tap what you want, and Back is on screen
+  if (currentInput()?.usingTouch) return;
   const pad = onPad(), size = 6.5, G = 7.4, sep = 9, gap = 2.4;
   const parts = items
     .filter(([, , only]) => !only || (only === 'pad') === pad)
